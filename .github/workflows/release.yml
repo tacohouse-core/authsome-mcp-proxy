@@ -1,0 +1,112 @@
+name: Release TacoHouse image (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing, separately approved release tag
+        required: true
+        default: v0.1.0-taco.1
+      source_sha:
+        description: Full immutable commit SHA already merged to main and tagged
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: taco-release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: github.repository == 'tacohouse-core/authsome-mcp-proxy' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      package_version: ${{ steps.version.outputs.package_version }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          fetch-depth: 0
+      - id: version
+        env:
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-taco\.([0-9]+)$ ]]
+          package_version="${BASH_REMATCH[1]}+taco.${BASH_REMATCH[2]}"
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse "refs/tags/$VERSION^{commit}")" = "$SOURCE_SHA"
+          git merge-base --is-ancestor "$SOURCE_SHA" origin/main
+          echo "package_version=$package_version" >> "$GITHUB_OUTPUT"
+
+  quality:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+    with:
+      source_ref: ${{ inputs.source_sha }}
+      enforce_audit: true
+
+  publish:
+    needs: [validate, quality]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 0
+      - uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4
+      - uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Refuse an existing image tag or GitHub release
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/tacohouse-core/authsome-mcp-proxy:$VERSION"
+          if result=$(docker buildx imagetools inspect "$image" 2>&1); then
+            echo "Image tag already exists" >&2; exit 1
+          fi
+          case "$result" in
+            *"not found"*|*"manifest unknown"*) ;;
+            *) printf '%s\n' "$result" >&2; exit 1 ;;
+          esac
+          status=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$VERSION" --include 2>&1) && { echo "Release already exists" >&2; exit 1; }
+          case "$status" in *"HTTP 404"*) ;; *) printf '%s\n' "$status" >&2; exit 1 ;; esac
+      - name: Publish immutable versioned image
+        id: image
+        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7
+        with:
+          context: .
+          target: production
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/tacohouse-core/authsome-mcp-proxy:${{ inputs.version }}
+          build-args: |
+            PACKAGE_VERSION=${{ needs.validate.outputs.package_version }}
+            TACO_RELEASE_VERSION=${{ inputs.version }}
+          labels: |
+            org.opencontainers.image.revision=${{ inputs.source_sha }}
+          provenance: mode=max
+          sbom: true
+      - name: Create prerelease with immutable image reference
+        env:
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ steps.image.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/tacohouse-core/authsome-mcp-proxy@$DIGEST"
+          printf '%s\n' "$image" > image-digest.txt
+          gh release create "$VERSION" image-digest.txt --verify-tag --prerelease \
+            --title "TacoHouse Authsome $VERSION" --notes-file docs/release-notes.md
+          echo "$image" >> "$GITHUB_STEP_SUMMARY"

@@ -16,6 +16,11 @@ FROM python:3.13-slim@sha256:a0779d7c12fc20be6ec6b4ddc901a4fd7657b8a6bc9def9d3fd
 
 WORKDIR /app
 
+# TacoHouse container releases use SemVer tags that are not Python versions.
+# Keep the package metadata PEP 440 compatible without changing upstream tags.
+ARG PACKAGE_VERSION=0.1.0.dev0+taco
+ENV UV_DYNAMIC_VERSIONING_BYPASS=$PACKAGE_VERSION
+
 # `uv-dynamic-versioning` reads the latest git tag during `uv sync` to
 # derive the project version. `python:3.13-slim` doesn't ship `git`, so
 # install it in the builder stage. The production stage doesn't include
@@ -42,7 +47,7 @@ COPY .git/ ./.git/
 COPY src/ ./src/
 
 # Resolve the locked dependencies and install the project itself into
-# /app/.venv. `--no-dev` keeps test/dev tooling out of the production layer;
+# /app/.venv. `--no-default-groups` keeps test/dev tooling out of the production layer;
 # `--no-editable` installs the project as a normal wheel (rather than a
 # `.pth`-pointer back to src/) so the production stage doesn't need a copy
 # of src/ on disk. `--all-extras` bundles every store backend (STORE_BACKEND)
@@ -50,13 +55,16 @@ COPY src/ ./src/
 # the proxy imports a backend's SDK only when it is selected. Build without it
 # for a minimal image that only uses the default file store.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable --all-extras
+    uv sync --frozen --no-default-groups --no-editable --all-extras
 
 
 # ---------------------------------------------------------------------------
 # Production stage
 # ---------------------------------------------------------------------------
 FROM python:3.13-slim@sha256:a0779d7c12fc20be6ec6b4ddc901a4fd7657b8a6bc9def9d3fde89ed5efe0a3d AS production
+
+ARG TACO_RELEASE_VERSION=development
+ENV TACO_RELEASE_VERSION=$TACO_RELEASE_VERSION
 
 # Non-root user — the proxy doesn't need any elevated privileges.
 # Numeric UID/GID are pinned so Kubernetes can verify `runAsNonRoot: true`
@@ -68,7 +76,7 @@ WORKDIR /app
 
 # Only the resolved virtualenv from the builder; no `uv` or source tree
 # needed at runtime (the project is installed into the venv).
-COPY --from=builder /app/.venv /app/.venv
+COPY --from=builder --chown=1001:1001 /app/.venv /app/.venv
 
 # HOME=/app: FastMCP's OAuthProxy (parent of AWSCognitoProvider et al.)
 # auto-creates a FileTreeStore for its OAuth state -- client registrations and
@@ -97,10 +105,11 @@ ENV MCP_PROXY_TRANSPORT=http \
 # not a boolean -- "false" would be rejected at Settings() validation.)
 ENV FASTMCP_CHECK_FOR_UPDATES=off
 
-RUN chown -R 1001:1001 /app
+RUN chown 1001:1001 /app && install -d -o 1001 -g 1001 -m 0700 /app/.local/share/fastmcp
 USER 1001
 
-LABEL org.opencontainers.image.source="https://github.com/stephaneberle9/authsome-mcp-proxy"
+LABEL org.opencontainers.image.source="https://github.com/tacohouse-core/authsome-mcp-proxy"
+LABEL org.opencontainers.image.version=$TACO_RELEASE_VERSION
 LABEL org.opencontainers.image.description="Authsome MCP Proxy — bridges upstream MCP servers protected by token validation or static credentials to MCP clients (Claude Desktop, Claude Code, Cursor, Codex, MCP Inspector, Claude.ai)."
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 

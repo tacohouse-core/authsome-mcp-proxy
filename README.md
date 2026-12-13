@@ -1,5 +1,34 @@
 <!-- omit from toc -->
-# Authsome MCP Proxy
+# TacoHouse Authsome MCP Proxy
+
+TacoHouse-maintained fork of [Authsome MCP Proxy](https://github.com/stephaneberle9/authsome-mcp-proxy)
+by Stephan Eberle and contributors, distributed under the original Apache-2.0
+license. Upstream documentation follows below; TacoHouse release images are
+published separately under `ghcr.io/tacohouse-core/authsome-mcp-proxy`.
+
+The planned first release is **v0.1.0-taco.1** (not yet published).
+Our opt-in OIDC enhancement obtains upstream offline access even when ChatGPT
+explicitly requests only identity scopes:
+
+```yaml
+OIDC_SCOPES: "openid profile email"
+OIDC_UPSTREAM_OFFLINE_ACCESS: "true"
+```
+
+The downstream scopes remain unchanged. The gateway additionally requests
+`offline_access` from the IdP, retaining PKCE, browser-bound consent, existing
+token lifetimes, encrypted state and refresh rotation. The option defaults off
+and currently supports the generic `oidc` provider only. Authelia must already
+permit offline access and refresh grants with explicit consent and two-factor
+authentication. An existing authorization without refresh credentials needs one
+interactive reconnect after an approved deployment.
+
+See [OAuth behavior and verification](docs/oauth-refresh.md),
+[deployment and rollback](docs/deployment.md),
+[upstream maintenance](docs/upstream-sync.md), and [TacoHouse changelog](CHANGELOG.md).
+Successful mocked refresh is not proof of post-expiration ChatGPT renewal.
+
+---
 
 A [Model Context Protocol](https://modelcontextprotocol.io) (MCP) proxy that
 bridges *upstream MCP servers protected by token validation or static
