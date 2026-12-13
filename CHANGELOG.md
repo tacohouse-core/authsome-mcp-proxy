@@ -9,5 +9,10 @@
   and revocation through FastMCP 4.1.7.
 - Add frozen-lock CI, Docker validation and explicit, gated GHCR release workflow.
 - Retain Apache-2.0 attribution and document deployment, rollback and upstream sync.
+- Remediate production dependency advisories while retaining FastMCP 4.1.7.
+  The audit now blocks push, PR and release workflows. Document remaining
+  Python 3.10-only DNS advisories and their limited applicability.
+- Replace desktop DiskCache/pickle persistence with FileTreeStore JSON storage.
+  Existing desktop users authorize again once; web OAuth state is unchanged.
 
 No production deployment or real post-expiration ChatGPT renewal is claimed.

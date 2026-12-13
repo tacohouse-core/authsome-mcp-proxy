@@ -1201,14 +1201,18 @@ Run `uvx authsome-mcp-proxy --help` for the always-current list.
 
 Tokens obtained in **desktop mode** (the proxy's OAuth code flow) are
 cached in `~/.cache/authsome-mcp-proxy-<version>/` (where `<version>`
-is the installed package version) as a SQLite database:
+is the installed package version) as JSON files:
 
 ```
 ~/.cache/authsome-mcp-proxy-<version>/
-  ├── cache.db
-  ├── cache.db-shm
-  └── cache.db-wal
+  └── tokens-json/
+      └── <collection>/<sanitized-key>.json
 ```
+
+The TacoHouse security update replaces the legacy DiskCache/pickle cache.
+Existing desktop users authorize again once; old cache files are never loaded
+or converted. Protect this local credential directory and its host account.
+Web-mode encrypted state and signing material are unchanged.
 
 To force re-authentication (switching accounts, expired tokens, etc.):
 

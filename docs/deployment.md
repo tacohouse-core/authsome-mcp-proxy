@@ -27,9 +27,10 @@ TACO_RELEASE_VERSION and the OCI version label identify the container release.
 
 After review and explicit merge/release authorization:
 
-1. Merge within the TacoHouse fork only, with required CI passing. Review audit
-   output even on development CI where it is advisory. Resolve security blockers
-   before release; do not silently update the frozen dependency graph.
+1. Merge within the TacoHouse fork only, with required CI passing. The production
+   audit blocks development and release CI. Review the documented Python 3.10
+   applicability exception; the Docker image uses Python 3.13. Do not silently
+   update the frozen dependency graph.
 2. Separately authorize and create the annotated v0.1.0-taco.1 tag at the approved
    full main SHA, then push that tag. A tag push does not publish anything.
 3. Manually dispatch `Release TacoHouse image (manual)` from main, passing that

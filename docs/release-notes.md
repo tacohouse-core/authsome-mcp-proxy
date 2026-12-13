@@ -9,6 +9,10 @@ to Stephan Eberle and contributors under Apache-2.0.
   existing token lifetimes and refresh rotation/revocation through FastMCP 4.1.7.
 - Adds OAuth regressions and frozen-lock validation, container CI and manual
   versioned GHCR releases. No automatic feature-branch publishing or PyPI uploads.
+- Updates vulnerable production dependencies and removes DiskCache/pickle reads
+  from desktop token persistence. Desktop users authorize again once. The audit
+  blocks pushes, PRs and releases. See the security report for two remaining
+  Python 3.10-only DNS advisories and applicability.
 
 Set OIDC_SCOPES="openid profile email" and OIDC_UPSTREAM_OFFLINE_ACCESS=true with
 the generic oidc provider. Preserve signing material, the persistent state mount,

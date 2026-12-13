@@ -10,9 +10,6 @@ on:
       source_ref:
         type: string
         default: ""
-      enforce_audit:
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -76,8 +73,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   dependency-audit:
-    # Advisory: report existing dependency issues without silently upgrading uv.lock.
-    continue-on-error: ${{ !inputs.enforce_audit }}
+    # Blocking on pushes, PRs and releases; no advisory suppression.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
@@ -87,5 +83,5 @@ jobs:
         with:
           python-version: "3.13"
       - run: uv export --frozen --no-default-groups --all-extras --no-emit-project --format requirements-txt --output-file /tmp/requirements.txt
-      - name: Audit frozen production dependencies (advisory)
+      - name: Audit frozen production dependencies
         run: uvx pip-audit --no-deps --disable-pip -r /tmp/requirements.txt

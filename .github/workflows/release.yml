@@ -46,7 +46,6 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with:
       source_ref: ${{ inputs.source_sha }}
-      enforce_audit: true
 
   publish:
     needs: [validate, quality]

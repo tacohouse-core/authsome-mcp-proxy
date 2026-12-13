@@ -40,7 +40,10 @@ from fastmcp.client.oauth_callback import (
     create_oauth_callback_server,
 )
 from fastmcp.server.auth.oidc_proxy import OIDCConfiguration
-from key_value.aio.stores.disk import DiskStore
+from key_value.aio.stores.filetree import (
+    FileTreeStore,
+    FileTreeV1KeySanitizationStrategy,
+)
 from mcp.client.auth import PKCEParameters, TokenStorage
 from mcp.shared.auth import OAuthToken
 from pydantic import AnyHttpUrl
@@ -284,8 +287,8 @@ class DesktopOIDCAuth(httpx2.Auth):
         # Setup redirect port and redirect URI
         redirect_uri = redirect_url or "http://localhost:8080/auth/callback"
 
-        # Initialize token storage using DiskStore and TokenStorageAdapter
-        # DiskStore provides persistent disk-based storage for OAuth tokens
+        # Use JSON persistence, never deserialize the legacy DiskCache pickle
+        # cache (CVE-2025-69872). Existing desktop grants require one new login.
         # Use a default cache directory if none is provided
         # For development versions (with git hash), use stable 'dev' directory
         # to avoid creating new cache for each commit
@@ -296,8 +299,15 @@ class DesktopOIDCAuth(httpx2.Auth):
             token_storage_cache_dir
             or Path.home() / ".cache" / f"authsome-mcp-proxy-{version_suffix}"
         )
-        disk_store = DiskStore(directory=cache_dir)
-        storage = TokenStorageAdapter(async_key_value=disk_store, server_url=issuer_url)
+        token_dir = Path(cache_dir) / "tokens-json"
+        token_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        token_store = FileTreeStore(
+            data_directory=token_dir,
+            key_sanitization_strategy=FileTreeV1KeySanitizationStrategy(token_dir),
+        )
+        storage = TokenStorageAdapter(
+            async_key_value=token_store, server_url=issuer_url
+        )
 
         # Set up token refresh logging to file in cache directory
         _setup_token_refresh_logging(cache_dir)
