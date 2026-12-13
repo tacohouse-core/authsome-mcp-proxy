@@ -40,7 +40,8 @@ dependencies = [
     # below 5 for that reason; the cap is repeated here so this package's own
     # metadata states what it was tested against, and uvx users -- who resolve
     # the newest fastmcp at install time -- cannot get a major nobody tested.
-    "fastmcp>=4.1.0,<5",
+    # OfflineOIDCProxy relies on the scope translation hooks reviewed in 4.1.7.
+    "fastmcp>=4.1.7,<5",
     # Multi-hostname serving (one OAuth identity per public base URL) and the
     # OAuth proxy's restart-safe state (signing key + external store), shared
     # with other FastMCP servers instead of kept as a copy here. 0.x may change

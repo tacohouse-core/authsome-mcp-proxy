@@ -493,7 +493,7 @@ test = [
 requires-dist = [
     { name = "anyio", specifier = ">=4.9" },
     { name = "exceptiongroup", specifier = ">=1.2.2" },
-    { name = "fastmcp", specifier = ">=4.1.0,<5" },
+    { name = "fastmcp", specifier = ">=4.1.7,<5" },
     { name = "fastmcp-seaworthy", specifier = ">=0.3.0,<1" },
     { name = "fastmcp-seaworthy", extras = ["dynamodb"], marker = "extra == 'dynamodb'", specifier = ">=0.3.0,<1" },
     { name = "fastmcp-seaworthy", extras = ["postgres"], marker = "extra == 'postgres'", specifier = ">=0.3.0,<1" },

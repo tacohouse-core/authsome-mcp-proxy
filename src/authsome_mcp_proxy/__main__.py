@@ -168,6 +168,12 @@ def cli() -> argparse.Namespace:
 
     # Web-mode-only inbound options
     parser.add_argument(
+        "--upstream-offline-access",
+        action="store_true",
+        default=False,
+        help="Request offline_access upstream only (OIDC_UPSTREAM_OFFLINE_ACCESS=true)",
+    )
+    parser.add_argument(
         "--inbound-auth-provider",
         choices=list(_INBOUND_AUTH_PROVIDERS),
         default=None,
@@ -605,6 +611,8 @@ def build_proxy_config(args: argparse.Namespace) -> ProxyConfig:
         client_secret=args.oidc_client_secret,
         scopes=args.oidc_scopes,
         enable_cimd=args.enable_cimd,
+        upstream_offline_access=args.upstream_offline_access
+        or _env_flag("OIDC_UPSTREAM_OFFLINE_ACCESS", default=False),
         issuer_url=args.oidc_issuer_url,
         audience=args.audience,
         cognito_user_pool_id=args.cognito_user_pool_id,
