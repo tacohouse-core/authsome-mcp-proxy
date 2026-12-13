@@ -7,20 +7,21 @@ missing type narrowing; these are corrected as part of integration rather than
 weakening checks. Final results are recorded in the PR and implementation report.
 
 Final local checks on Python 3.13: **343 tests passed**, including 16 OAuth
-regression cases; total measured coverage88%. Ruff formatting/lint, ty, deptry,
+regression cases; total measured coverage 88%. Ruff formatting/lint, ty, deptry,
 uv lock --check, actionlint and git diff --check passed. The dependency graph
 versions were not upgraded; uv.lock only changes the declared FastMCP minimum
-to4.1.7, matching the already locked and tested implementation.
+to 4.1.7, matching the already locked and tested implementation.
 
-The linux/amd64 production build passed with package version0.1.0+taco.1 and
-container release versionv0.1.0-taco.1. Disposable image checks confirmed UID1001,
-writable OAuth state, FastMCP4.1.7, and absence of pytest/Ruff in the runtime.
+The linux/amd64 production build passed with package version 0.1.0+taco.1 and
+container release version v0.1.0-taco.1. Disposable image checks confirmed UID 1001,
+writable OAuth state, FastMCP 4.1.7, and absence of pytest/Ruff in the runtime.
 The CLI help smoke test also passed. No production mount or credentials were used.
 
-The frozen production dependency audit still reports41 advisory entries across
+The frozen production dependency audit still reports 41 advisory entries across
 nine packages after omitting test/dev groups; see [the blocking security
-report](security-audit.md). Python3.10 and remote CI results are reported in the
-PR after push rather than inferred from the earlier local run.
+report](security-audit.md). Initial [remote CI](https://github.com/tacohouse-core/authsome-mcp-proxy/actions/runs/49145094092)
+also passed static checks, the full suite on Python 3.10 and 3.13, and the Docker
+build. Its advisory audit job failed with the same documented findings.
 
 ## Previously reported unrelated lint findings
 

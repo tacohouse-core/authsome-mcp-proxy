@@ -34,6 +34,11 @@ uvx pip-audit --no-deps --disable-pip -r /tmp/authsome-production-requirements.t
 
 The first scan used --no-dev, which also includes the default test group. The
 production Docker build and subsequent exports use --no-default-groups to omit
-both development and test groups. The final scan still reports41 entries in
+both development and test groups. The final scan still reports 41 entries in
 the same nine packages. No dependency version was upgraded to mask the findings.
 This report is scanner evidence, not a complete application security audit.
+
+The [initial fork CI audit job](https://github.com/tacohouse-core/authsome-mcp-proxy/actions/runs/49145094092/job/151178793790)
+independently reproduced this result. Its log includes advisory identifiers and
+the scanner's suggested fix versions; applicability and remediation still need
+review before release.
