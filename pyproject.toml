@@ -40,7 +40,8 @@ dependencies = [
     # below 5 for that reason; the cap is repeated here so this package's own
     # metadata states what it was tested against, and uvx users -- who resolve
     # the newest fastmcp at install time -- cannot get a major nobody tested.
-    "fastmcp>=4.1.0,<5",
+    # OfflineOIDCProxy relies on the scope translation hooks reviewed in 4.1.7.
+    "fastmcp>=4.1.7,<5",
     # Multi-hostname serving (one OAuth identity per public base URL) and the
     # OAuth proxy's restart-safe state (signing key + external store), shared
     # with other FastMCP servers instead of kept as a copy here. 0.x may change
@@ -52,22 +53,22 @@ dependencies = [
     # ClientAllowlist at module level, so 0.2.x would turn every entry point
     # into an ImportError.
     "fastmcp-seaworthy>=0.3.0,<1",
-    "py-key-value-aio[disk]>=0.3.0",
+    "py-key-value-aio[filetree]>=0.4.6,<0.5",
     # Arrives transitively via fastmcp, but desktop mode imports it directly to
     # serve the local OAuth callback. Declared so a future fastmcp that stops
     # depending on it fails at resolution rather than at import. The floor
     # matches what fastmcp already guarantees (uvicorn>=0.35), so it narrows
     # nothing; uvicorn.server.Server long predates it.
     "uvicorn>=0.35",
-    # Likewise transitive-but-imported-directly. Floors match what the chain
+    # Likewise transitive-but-imported-directly. Original floors matched the chain
     # already enforces (fastmcp-slim -> httpx2>=2.5.0, exceptiongroup>=1.2.2,
     # mcp>=2.0.0, pydantic>=2.12.0; mcp -> anyio>=4.9), so none of these
-    # narrows resolution.
+    # narrowed resolution. AnyIO now requires its security-fixed release.
     #
     # mcp 2.0 is load-bearing in its own right: it renamed McpError to MCPError,
     # which __main__ imports at module level, so mcp 1.x would turn every entry
     # point into an ImportError.
-    "anyio>=4.9",
+    "anyio>=4.14.2",
     "exceptiongroup>=1.2.2",
     "httpx2>=2.5.0",
     "mcp>=2.0.0",
@@ -141,6 +142,17 @@ exclude = [
 
 [tool.uv]
 default-groups = ["dev", "test"]
+# Security floors for inherited runtime dependencies. Keep FastMCP locked at the
+# reviewed version; dnspython's fixed releases no longer support Python 3.10.
+constraint-dependencies = [
+    "cryptography>=50.0.0",
+    "dnspython>=2.9.2; python_version >= '3.11'",
+    "opentelemetry-api>=1.45.2",
+    "pydantic-settings>=2.14.2",
+    "pyjwt>=2.15.0",
+    "python-multipart>=0.0.31",
+    "starlette>=1.3.1",
+]
 
 [tool.deptry]
 # These are regexes, not globs. "*.log" is an invalid regex ("repetition

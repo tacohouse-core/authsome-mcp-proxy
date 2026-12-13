@@ -242,6 +242,7 @@ class WebConfig:
     client_secret: str | None = None
     scopes: str | None = None
     enable_cimd: bool = True
+    upstream_offline_access: bool = False
 
     # oidc / keycloak
     issuer_url: str | None = None

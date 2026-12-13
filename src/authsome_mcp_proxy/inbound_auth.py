@@ -73,6 +73,7 @@ from fastmcp.server.auth.providers.azure import AzureProvider
 from fastmcp.server.auth.providers.google import GoogleProvider
 from fastmcp.server.auth.providers.keycloak import KeycloakAuthProvider
 
+from .offline_oidc import OfflineOIDCProxy
 from .zitadel_provider import ZitadelProvider
 
 if TYPE_CHECKING:
@@ -129,6 +130,8 @@ def build_inbound_auth(
         ValueError: If ``config.inbound_auth_provider`` is unknown.
     """
     scopes = _parse_scopes(config.scopes)
+    if config.upstream_offline_access and config.inbound_auth_provider != "oidc":
+        raise ValueError("Upstream offline access currently supports only oidc")
     base_url = base_url if base_url is not None else config.proxy_base_url
     # Empty for keycloak, which takes neither keyword: config.oauth_state is
     # None there, as the proxy issues no tokens and keeps no OAuth state.
@@ -154,7 +157,8 @@ def build_inbound_auth(
         assert config.issuer_url is not None
         assert config.client_id is not None
         config_url = f"{config.issuer_url.rstrip('/')}/.well-known/openid-configuration"
-        return OIDCProxy(
+        provider = OfflineOIDCProxy if config.upstream_offline_access else OIDCProxy
+        return provider(
             config_url=config_url,
             client_id=config.client_id,
             client_secret=config.client_secret,

@@ -1,0 +1,9 @@
+diff --git a/authsome-compose.yml b/authsome-compose.yml
+--- a/authsome-compose.yml
++++ b/authsome-compose.yml
+@@ -10 +10 @@
+-    image: "ghcr.io/stephaneberle9/authsome-mcp-proxy:latest"
++    image: "ghcr.io/tacohouse-core/authsome-mcp-proxy:v0.1.0-taco.1"
+@@ -26 +26,2 @@
+       OIDC_SCOPES: "openid profile email"
++      OIDC_UPSTREAM_OFFLINE_ACCESS: "true"

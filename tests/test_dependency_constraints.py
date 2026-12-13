@@ -48,7 +48,7 @@ class TestPublishedDependencyConstraints:
         """
         specifier = _constraint("fastmcp").specifier
         assert not specifier.contains("3.4.7")
-        assert specifier.contains("4.1.0")
+        assert specifier.contains("4.1.7")
 
     def test_fastmcp_before_4_0_8_is_excluded(self):
         """4.0.8 is the first release with all the OAuthProxy security fixes.
@@ -70,7 +70,12 @@ class TestPublishedDependencyConstraints:
         """
         specifier = _constraint("fastmcp").specifier
         assert not specifier.contains("4.0.10")
-        assert specifier.contains("4.1.0")
+        assert specifier.contains("4.1.7")
+
+    def test_offline_scope_hooks_require_reviewed_fastmcp_version(self):
+        specifier = _constraint("fastmcp").specifier
+        assert not specifier.contains("4.1.6")
+        assert specifier.contains("4.1.7")
 
     def test_fastmcp_5_is_excluded(self):
         """Web mode depends on fastmcp's private ``_lifespan_manager``.
@@ -87,7 +92,7 @@ class TestPublishedDependencyConstraints:
         """
         specifier = _constraint("fastmcp").specifier
         assert not specifier.contains("5.0.0")
-        assert specifier.contains("4.1.0")
+        assert specifier.contains("4.1.7")
 
     def test_legacy_httpx_is_not_declared(self):
         """Nothing here imports ``httpx`` any more; ``httpx2`` replaces it."""

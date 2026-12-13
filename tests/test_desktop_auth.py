@@ -355,6 +355,45 @@ class TestDiscoveryIssuerValidation:
         # its own keeps every test from being served another test's document.
         return f"https://{uuid.uuid4().hex}.example.com/realms/test"
 
+    async def test_json_cache_survives_restart_without_reading_legacy_pickle(
+        self, tmp_path
+    ):
+        import pickle
+
+        from fastmcp.client.auth.oauth import TokenStorageAdapter
+        from mcp.shared.auth import OAuthToken
+
+        cache = tmp_path / "cache"
+        cache.mkdir()
+        legacy = cache / "cache.db"
+        legacy.write_bytes(b"legacy cache must never be deserialized")
+        issuer = self._unique_issuer()
+        with (
+            patch.object(
+                pickle, "loads", side_effect=AssertionError("pickle forbidden")
+            ),
+            patch.object(
+                pickle, "load", side_effect=AssertionError("pickle forbidden")
+            ),
+        ):
+            auth = self._make_auth(tmp_path, issuer, issuer)
+            assert await auth.context.storage.get_tokens() is None
+            tokens = OAuthToken(
+                access_token="synthetic-desktop-access",
+                refresh_token="synthetic-desktop-refresh",
+                token_type="Bearer",
+                expires_in=3600,
+            )
+            await auth.context.storage.set_tokens(tokens)
+            recreated = self._make_auth(tmp_path, issuer, issuer)
+            assert await recreated.context.storage.get_tokens() == tokens
+            assert isinstance(recreated.context.storage, TokenStorageAdapter)
+            await recreated.context.storage.clear()
+            assert await auth.context.storage.get_tokens() is None
+        assert legacy.read_bytes() == b"legacy cache must never be deserialized"
+        assert (cache / "tokens-json").stat().st_mode & 0o777 == 0o700
+        assert list((cache / "tokens-json").rglob("*.json"))
+
     def test_matching_issuer_is_accepted(self, tmp_path):
         """A document whose `issuer` is identical to the configured issuer URL
         may be used (OpenID Connect Discovery 1.0, section 4.3)."""
